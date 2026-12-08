@@ -383,7 +383,7 @@ impl State {
         let value = value & sr::WRITABLE;
         if Self::bank1_visible(self.sr) != Self::bank1_visible(value) {
             for i in 0..8 {
-                core::mem::swap(&mut self.r[i], &mut self.bank[i]);
+                ::core::mem::swap(&mut self.r[i], &mut self.bank[i]);
             }
         }
         self.sr = value;

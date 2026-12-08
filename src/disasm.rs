@@ -12,10 +12,10 @@
 //! `FPSCR.PR` and `FPSCR.SZ` the code runs under — since the same sixteen bits
 //! are `fadd fr1,fr2` or `fadd dr0,dr2` depending on it (manual §10.3).
 
+use ::core::fmt;
 use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
-use core::fmt;
 
 use super::exec::fpscr;
 use super::isa::{self, Fmt, REG_NAMES};

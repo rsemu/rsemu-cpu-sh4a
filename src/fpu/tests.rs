@@ -21,7 +21,7 @@ fn fsca_is_within_the_manuals_error_bound_everywhere() {
     let bound = 2f64.powi(-21);
     for k in (0..65536u32).step_by(7) {
         let (s, c) = sin_cos_turn(k);
-        let angle = 2.0 * core::f64::consts::PI * f64::from(k) / 65536.0;
+        let angle = 2.0 * ::core::f64::consts::PI * f64::from(k) / 65536.0;
         assert!((f(s) - angle.sin()).abs() <= bound, "sin at {k}");
         assert!((f(c) - angle.cos()).abs() <= bound, "cos at {k}");
     }

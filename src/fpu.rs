@@ -609,8 +609,8 @@ impl Exec<'_> {
             float::compare::<B32>(x, y)
         };
         let t = match ord {
-            Some(core::cmp::Ordering::Equal) => !gt,
-            Some(core::cmp::Ordering::Greater) => gt,
+            Some(::core::cmp::Ordering::Equal) => !gt,
+            Some(::core::cmp::Ordering::Greater) => gt,
             _ => false,
         };
         self.st.set_t(t);

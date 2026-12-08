@@ -83,6 +83,36 @@
 //! the same. No emulator, assembler, disassembler or operating-system source
 //! of any licence was consulted for any part of this core.
 
+#![cfg(feature = "cpu-sh4a")]
+#![cfg_attr(not(feature = "std"), no_std)]
+#![cfg_attr(docsrs, feature(doc_cfg))]
+
+extern crate alloc;
+
+// Path-preserving imports (rsemu docs/split/design.md §1.1). The code here
+// moved out of the rsemu monolith and still names `crate::core::…`,
+// `crate::dev::…` and so on; these resolve those paths to the crates that
+// hold them now. Transitional: the paths can be rewritten to the direct form
+// at leisure.
+#[allow(unused_imports)]
+use rsemu_core as core;
+#[allow(unused_imports)]
+use rsemu_core::host;
+#[allow(unused_imports)]
+use rsemu_core::machine;
+#[cfg(feature = "rsemu-float")]
+#[allow(unused_imports)]
+use rsemu_float as float;
+#[allow(unused_imports)]
+pub(crate) mod cpu {
+    pub(crate) use crate as sh4a;
+}
+#[allow(unused_imports)]
+pub(crate) mod dev {
+    pub(crate) use rsemu_core::dev::*;
+    pub(crate) use rsemu_core::dt::fdt;
+}
+
 pub mod disasm;
 mod exec;
 pub mod fpu;
@@ -1131,7 +1161,7 @@ fn pack_flags(flags: &[bool]) -> u8 {
 
 /// The inverse of [`pack_flags`].
 fn unpack_flags<const N: usize>(byte: u8) -> [bool; N] {
-    core::array::from_fn(|i| byte >> i & 1 != 0)
+    ::core::array::from_fn(|i| byte >> i & 1 != 0)
 }
 
 /// The level-3 seam (`ROADMAP.md` §2.1): `TRAPA` can leave the core as a
@@ -1293,7 +1323,7 @@ impl WireSink for HoldPin {
 /// [`isa::TABLE`] so it cannot drift from what the interpreter implements.
 #[must_use]
 pub fn describe_isa() -> String {
-    use core::fmt::Write as _;
+    use ::core::fmt::Write as _;
     let mut out = String::new();
     for insn in isa::TABLE {
         let _ = writeln!(
