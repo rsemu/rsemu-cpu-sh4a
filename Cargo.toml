@@ -35,7 +35,7 @@ exclude = [
 
 [dependencies]
 rsemu-float = { version = "0.2", default-features = false, optional = true }
-rsemu-core = { version = "0.2.3", default-features = false }
+rsemu-core = { version = "0.2.3", default-features = false, optional = true }
 
 [dev-dependencies]
 rsemu-core = { version = "0.2.3", features = ["test-support"] }
@@ -62,14 +62,14 @@ default = ["std", "cpu-sh4a"]
 # the core exports. Ships a disassembler generated from the same instruction
 # table. Caches are not modelled (their arrays read invalid). Needs `float`;
 # adds no dependencies and is `no_std + alloc`.
-cpu-sh4a = ["rsemu-float", "rsemu-float/float"]
+cpu-sh4a = ["dep:rsemu-core", "rsemu-float", "rsemu-float/float"]
 
 # Pulls in `std`. Without it the crate is `no_std + alloc`, which CI builds on
 # every commit — the emulation core must never depend on `std` (ROADMAP.md §0).
-std = ["rsemu-core/std", "rsemu-float?/std"]
+std = ["rsemu-core?/std", "rsemu-float?/std"]
 
 # `core`'s `trace`, forwarded: the code here names it.
-trace = ["rsemu-core/trace"]
+trace = ["rsemu-core?/trace"]
 
 # The optional dependency on `rsemu-float`, turned on by the features that need it.
 rsemu-float = ["dep:rsemu-float"]

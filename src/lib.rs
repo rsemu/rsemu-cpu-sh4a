@@ -1,4 +1,7 @@
 //! Renesas SH-4A — a 32-bit SuperH interpreter.
+
+// Keep the summary when this component is disabled. The links below need its API.
+#![cfg(feature = "cpu-sh4a")]
 //!
 //! The SH-4A integer core with both register banks, the full exception and
 //! interrupt model, the FPU in software IEEE-754, the MMU (64-entry UTLB,
@@ -83,7 +86,6 @@
 //! the same. No emulator, assembler, disassembler or operating-system source
 //! of any licence was consulted for any part of this core.
 
-#![cfg(feature = "cpu-sh4a")]
 #![cfg_attr(not(feature = "std"), no_std)]
 #![cfg_attr(docsrs, feature(doc_cfg))]
 
