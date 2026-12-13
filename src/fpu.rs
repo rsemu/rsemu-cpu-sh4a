@@ -1,6 +1,6 @@
 //! The floating-point unit.
 //!
-//! Arithmetic goes through the crate's software IEEE-754 ([`crate::float`]),
+//! Arithmetic goes through the crate's software IEEE-754 ([`rsemu_float`]),
 //! never the host FPU, so results are bit-identical on every host
 //! (`ROADMAP.md` §9.1). What this file adds is the SH-4A's paperwork around
 //! that arithmetic, all of it from section 10.3 of the manual, whose C
@@ -32,8 +32,8 @@
 //!   precision — within the manual's stated error bounds, and always raise
 //!   inexact as the manual requires.
 
-use crate::core::value::{Endian, Width};
-use crate::float::{self, B32, B64, Env, Flags, IntOverflow, Round};
+use rsemu_core::value::{Endian, Width};
+use rsemu_float::{B32, B64, Env, Flags, IntOverflow, Round};
 
 use super::exec::{Exec, Trap, fpscr};
 use super::isa::{self, Op};
@@ -564,14 +564,14 @@ impl Exec<'_> {
             let (x, y) = (operand(a, ca, d), operand(b, cb, d));
             let env = self.env();
             let (r, f) = match (op, d) {
-                (Bin::Add, false) => float::add::<B32>(x, y, env),
-                (Bin::Add, true) => float::add::<B64>(x, y, env),
-                (Bin::Sub, false) => float::sub::<B32>(x, y, env),
-                (Bin::Sub, true) => float::sub::<B64>(x, y, env),
-                (Bin::Mul, false) => float::mul::<B32>(x, y, env),
-                (Bin::Mul, true) => float::mul::<B64>(x, y, env),
-                (Bin::Div, false) => float::div::<B32>(x, y, env),
-                (Bin::Div, true) => float::div::<B64>(x, y, env),
+                (Bin::Add, false) => rsemu_float::add::<B32>(x, y, env),
+                (Bin::Add, true) => rsemu_float::add::<B64>(x, y, env),
+                (Bin::Sub, false) => rsemu_float::sub::<B32>(x, y, env),
+                (Bin::Sub, true) => rsemu_float::sub::<B64>(x, y, env),
+                (Bin::Mul, false) => rsemu_float::mul::<B32>(x, y, env),
+                (Bin::Mul, true) => rsemu_float::mul::<B64>(x, y, env),
+                (Bin::Div, false) => rsemu_float::div::<B32>(x, y, env),
+                (Bin::Div, true) => rsemu_float::div::<B64>(x, y, env),
             };
             let normal = ca == Class::Norm && cb == Class::Norm;
             self.settle(r, f, d, normal)?
@@ -604,9 +604,9 @@ impl Exec<'_> {
         }
         let (x, y) = (operand(a, ca, d), operand(b, cb, d));
         let ord = if d {
-            float::compare::<B64>(x, y)
+            rsemu_float::compare::<B64>(x, y)
         } else {
-            float::compare::<B32>(x, y)
+            rsemu_float::compare::<B32>(x, y)
         };
         let t = match ord {
             Some(::core::cmp::Ordering::Equal) => !gt,
@@ -657,7 +657,7 @@ impl Exec<'_> {
                 operand(b, cb, false),
                 operand(c, cc, false),
             );
-            let (r, f) = float::fma::<B32>(x, y, z, self.env());
+            let (r, f) = rsemu_float::fma::<B32>(x, y, z, self.env());
             let normal = ca == Class::Norm
                 && cb == Class::Norm
                 && matches!(cc, Class::Norm | Class::Zero(_));
@@ -675,9 +675,9 @@ impl Exec<'_> {
         let r = match class(a, d, self.dn()) {
             Class::Norm if a >> (if d { 63 } else { 31 }) & 1 == 0 => {
                 let (r, f) = if d {
-                    float::sqrt::<B64>(a, self.env())
+                    rsemu_float::sqrt::<B64>(a, self.env())
                 } else {
-                    float::sqrt::<B32>(a, self.env())
+                    rsemu_float::sqrt::<B32>(a, self.env())
                 };
                 if f.contains(Flags::INEXACT) {
                     self.raise(cause::I);
@@ -704,10 +704,10 @@ impl Exec<'_> {
         self.clear_cause();
         let v = i64::from(self.st.fpul as i32);
         if self.pr() {
-            let (r, _) = float::from_signed::<B64>(v, 32, self.env());
+            let (r, _) = rsemu_float::from_signed::<B64>(v, 32, self.env());
             self.set_dr(n, r);
         } else {
-            let (r, f) = float::from_signed::<B32>(v, 32, self.env());
+            let (r, f) = rsemu_float::from_signed::<B32>(v, 32, self.env());
             if f.contains(Flags::INEXACT) {
                 self.raise(cause::I);
             }
@@ -770,9 +770,9 @@ impl Exec<'_> {
         let env = self.env().round(Round::TowardZero);
         let x = operand(a, class(a, d, self.dn()), d);
         let (r, _) = if d {
-            float::to_signed::<B64>(x, 32, env)
+            rsemu_float::to_signed::<B64>(x, 32, env)
         } else {
-            float::to_signed::<B32>(x, 32, env)
+            rsemu_float::to_signed::<B32>(x, 32, env)
         };
         self.st.fpul = r as u32;
         Ok(())
@@ -789,7 +789,7 @@ impl Exec<'_> {
             Class::SNan => self.invalid()?,
             Class::QNan => QNAN64,
             Class::Denorm => return Err(self.error()),
-            c => float::convert::<B32, B64>(operand(a, c, false), self.env()).0,
+            c => rsemu_float::convert::<B32, B64>(operand(a, c, false), self.env()).0,
         };
         self.set_dr(n, r);
         Ok(())
@@ -821,7 +821,7 @@ impl Exec<'_> {
                 }
             }
             c @ (Class::Norm | Class::Zero(_)) => {
-                let (r, f) = float::convert::<B64, B32>(operand(a, c, true), self.env());
+                let (r, f) = rsemu_float::convert::<B64, B32>(operand(a, c, true), self.env());
                 self.settle(r, f, false, true)?
             }
         };
@@ -870,17 +870,18 @@ impl Exec<'_> {
             return Ok(if neg_inf { 0xff80_0000 } else { 0x7f80_0000 });
         }
         let env = self.env();
-        let wide =
-            |v: u32, c: Class| float::convert::<B32, B64>(operand(u64::from(v), c, false), env).0;
+        let wide = |v: u32, c: Class| {
+            rsemu_float::convert::<B32, B64>(operand(u64::from(v), c, false), env).0
+        };
         let mut sum = 0u64;
         let mut flags = Flags::NONE;
         for i in 0..4 {
-            let (p, f) = float::mul::<B64>(wide(a[i], ca[i]), wide(b[i], cb[i]), env);
-            let (s, g) = float::add::<B64>(sum, p, env);
+            let (p, f) = rsemu_float::mul::<B64>(wide(a[i], ca[i]), wide(b[i], cb[i]), env);
+            let (s, g) = rsemu_float::add::<B64>(sum, p, env);
             sum = s;
             flags |= f | g;
         }
-        let (r, f) = float::convert::<B64, B32>(sum, env);
+        let (r, f) = rsemu_float::convert::<B64, B32>(sum, env);
         // "the inexact exception (I) bit in both the FPU exception cause field
         // and flag field are always set to 1" (§6.6.1).
         let r = self.settle(r, f | flags | Flags::INEXACT, false, true)?;
@@ -979,10 +980,10 @@ impl Exec<'_> {
                     return Err(self.fpu_trap());
                 }
                 let env = self.env();
-                let x = float::convert::<B32, B64>(a, env).0;
-                let (root, _) = float::sqrt::<B64>(x, env);
-                let (inv, _) = float::div::<B64>(0x3ff0_0000_0000_0000, root, env);
-                float::convert::<B64, B32>(inv, env).0
+                let x = rsemu_float::convert::<B32, B64>(a, env).0;
+                let (root, _) = rsemu_float::sqrt::<B64>(x, env);
+                let (inv, _) = rsemu_float::div::<B64>(0x3ff0_0000_0000_0000, root, env);
+                rsemu_float::convert::<B64, B32>(inv, env).0
             }
             Class::Norm | Class::Inf(true) | Class::SNan => self.invalid()?,
             Class::Denorm if a >> 31 != 0 => self.invalid()?,
@@ -1023,8 +1024,8 @@ pub fn sin_cos_turn(k: u32) -> (u32, u32) {
     let env = Env::RISCV;
     // x = j * 2π / 65536 = j * (π / 32768).
     const PI_OVER_32768: u64 = 0x3f19_21fb_5444_2d18; // π / 2^15
-    let x = float::mul::<B64>(
-        float::from_unsigned::<B64>(u64::from(j), 32, env).0,
+    let x = rsemu_float::mul::<B64>(
+        rsemu_float::from_unsigned::<B64>(u64::from(j), 32, env).0,
         PI_OVER_32768,
         env,
     )
@@ -1039,15 +1040,15 @@ pub fn sin_cos_turn(k: u32) -> (u32, u32) {
         2 => (neg(s), neg(c)),
         _ => (neg(c), s),
     };
-    let to32 = |v: u64| float::convert::<B64, B32>(v, env).0 as u32;
+    let to32 = |v: u64| rsemu_float::convert::<B64, B32>(v, env).0 as u32;
     (to32(s), to32(c))
 }
 
 /// sin and cos of `x` in `[0, π/4]` by their Taylor series, in software
 /// double precision.
 fn taylor_sin_cos(x: u64, env: Env) -> (u64, u64) {
-    let mul = |a, b| float::mul::<B64>(a, b, env).0;
-    let add = |a, b| float::add::<B64>(a, b, env).0;
+    let mul = |a, b| rsemu_float::mul::<B64>(a, b, env).0;
+    let add = |a, b| rsemu_float::add::<B64>(a, b, env).0;
     let x2 = mul(x, x);
     // Horner from the top term down: the coefficients are ±1/n!, rounded to
     // double once, written as bits so nothing depends on a host's parsing.

@@ -10,14 +10,14 @@ use alloc::sync::Arc;
 use alloc::vec;
 use alloc::vec::Vec;
 
-use crate::core::device::{Device, Export, ExportId};
-use crate::core::error::Result;
-use crate::core::exec::{ExitMask, ExitReason, ExitingCore};
-use crate::core::props::Props;
-use crate::core::space::{AddressSpace, RamStore, Region};
-use crate::core::state::{MachineShape, Migrations, StateReader, StateWriter};
-use crate::core::sync::Ordering;
-use crate::core::value::Endian;
+use rsemu_core::device::{Device, Export, ExportId};
+use rsemu_core::error::Result;
+use rsemu_core::exec::{ExitMask, ExitReason, ExitingCore};
+use rsemu_core::props::Props;
+use rsemu_core::space::{AddressSpace, RamStore, Region};
+use rsemu_core::state::{MachineShape, Migrations, StateReader, StateWriter};
+use rsemu_core::sync::Ordering;
+use rsemu_core::value::Endian;
 
 use super::disasm::{self, Mode};
 use super::exec::{exc, fpscr, sr};
@@ -1394,7 +1394,7 @@ fn trapa_can_leave_the_core_as_a_syscall_exit() {
 /// code; and a trap the exit mask handed to the host not at all.
 #[test]
 fn every_exception_taken_is_counted_once_for_the_exc_channel() {
-    let _exc = crate::core::trace::counting_exceptions();
+    let _exc = rsemu_core::trace::counting_exceptions();
     let h = Harness::new(&[
         trapa(5),
         0xfffd,

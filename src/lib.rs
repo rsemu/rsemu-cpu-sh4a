@@ -92,30 +92,6 @@ extern crate alloc;
 /// Package version of this crate, for recording the build alongside a snapshot.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
-// Path-preserving imports (rsemu docs/split/design.md §1.1). The code here
-// moved out of the rsemu monolith and still names `crate::core::…`,
-// `crate::dev::…` and so on; these resolve those paths to the crates that
-// hold them now. Transitional: the paths can be rewritten to the direct form
-// at leisure.
-#[allow(unused_imports)]
-use rsemu_core as core;
-#[allow(unused_imports)]
-use rsemu_core::host;
-#[allow(unused_imports)]
-use rsemu_core::machine;
-#[cfg(feature = "rsemu-float")]
-#[allow(unused_imports)]
-use rsemu_float as float;
-#[allow(unused_imports)]
-pub(crate) mod cpu {
-    pub(crate) use crate as sh4a;
-}
-#[allow(unused_imports)]
-pub(crate) mod dev {
-    pub(crate) use rsemu_core::dev::*;
-    pub(crate) use rsemu_core::dt::fdt;
-}
-
 pub mod disasm;
 mod exec;
 pub mod fpu;
@@ -130,19 +106,19 @@ use alloc::string::{String, ToString};
 use alloc::sync::Arc;
 use alloc::vec::Vec;
 
-use crate::core::device::{
+use rsemu_core::device::{
     Device, DeviceClass, Export, ExportId, Initiator, PropertySpec, RealizeCtx, ResetKind, SinkPin,
 };
-use crate::core::error::{Error, Result};
-use crate::core::exec::{Exit, ExitMask, ExitingCore, Run};
-use crate::core::props::{Props, ValueKind};
-use crate::core::registry::Registry;
-use crate::core::sched::{Budget, Consumed};
-use crate::core::space::{AddressSpace, MemAttrs, RequesterId};
-use crate::core::state::{ChunkReader, ChunkWriter, Sink, Source};
-use crate::core::sync::{self, AtomicBool, AtomicU32, AtomicU64, LockRank, Ordering};
-use crate::core::value::{Endian, Width};
-use crate::core::wire::{FanIn, Level, Resolve, WireId, WireSink};
+use rsemu_core::error::{Error, Result};
+use rsemu_core::exec::{Exit, ExitMask, ExitingCore, Run};
+use rsemu_core::props::{Props, ValueKind};
+use rsemu_core::registry::Registry;
+use rsemu_core::sched::{Budget, Consumed};
+use rsemu_core::space::{AddressSpace, MemAttrs, RequesterId};
+use rsemu_core::state::{ChunkReader, ChunkWriter, Sink, Source};
+use rsemu_core::sync::{self, AtomicBool, AtomicU32, AtomicU64, LockRank, Ordering};
+use rsemu_core::value::{Endian, Width};
+use rsemu_core::wire::{FanIn, Level, Resolve, WireId, WireSink};
 
 use exec::{Exec, State};
 pub use exec::{RESET_VECTOR, exc, fpscr, sr, vector};
@@ -251,7 +227,7 @@ pub struct Lines {
     /// through anything. Not guest state, like its neighbours: in no snapshot
     /// and not in the state hash, and since a reset rebuilds the `State` but
     /// never this struct, it survives a reset too.
-    exceptions: crate::core::trace::Exceptions,
+    exceptions: rsemu_core::trace::Exceptions,
 }
 
 impl Default for Lines {
@@ -262,7 +238,7 @@ impl Default for Lines {
             reset: AtomicBool::new(false),
             hold: AtomicBool::new(false),
             reset_address: Arc::new(AtomicU64::new(NO_RESET_ADDRESS)),
-            exceptions: crate::core::trace::Exceptions::new(Lines::EXC_CODES),
+            exceptions: rsemu_core::trace::Exceptions::new(Lines::EXC_CODES),
         }
     }
 }
@@ -299,7 +275,7 @@ impl Lines {
     /// exception's name, `INTEVT` ones as `intevt-0xNNN` — the code is all
     /// the CPU knows of an interrupt, and what it means belongs to the
     /// interrupt controller — except the NMI, whose code the CPU defines.
-    fn exception_report(&self) -> Vec<crate::core::trace::ExceptionCount> {
+    fn exception_report(&self) -> Vec<rsemu_core::trace::ExceptionCount> {
         use exec::exc;
         self.exceptions.report(|index| {
             if index >= Lines::EXC_INTEVT_BASE {
@@ -874,14 +850,14 @@ pub static CLASS: DeviceClass = DeviceClass {
 };
 
 /// Register the SH-4A core with a
-/// [`Catalog`](crate::machine::Catalog), under the family key `cpu-sh4a`: its
+/// [`Catalog`](rsemu_core::machine::Catalog), under the family key `cpu-sh4a`: its
 /// classes, bindings, schemas and snapshot migrations (`docs/split/design.md`
 /// §2.1). A second call is a no-op.
 ///
 /// # Errors
 ///
 /// If another family already claimed one of the classes or migration steps.
-pub fn register(c: &mut crate::machine::Catalog) -> crate::core::Result<()> {
+pub fn register(c: &mut rsemu_core::machine::Catalog) -> rsemu_core::Result<()> {
     c.versioned_family("cpu-sh4a", crate::VERSION, |c| {
         c.add_classes(register_classes, bind, [schema()])
     })
@@ -946,7 +922,7 @@ impl Device for Cpu {
         Consumed::new(self.run_budget(budget.ticks))
     }
 
-    fn exceptions(&self) -> Option<Vec<crate::core::trace::ExceptionCount>> {
+    fn exceptions(&self) -> Option<Vec<rsemu_core::trace::ExceptionCount>> {
         Some(self.lines.exception_report())
     }
 
@@ -1168,8 +1144,8 @@ fn unpack_flags<const N: usize>(byte: u8) -> [bool; N] {
 }
 
 /// The level-3 seam (`ROADMAP.md` §2.1): `TRAPA` can leave the core as a
-/// [`SYSCALL`](crate::core::exec::ExitReason::SYSCALL) exit, and the faults as
-/// [`FAULT`](crate::core::exec::ExitReason::FAULT) exits, when armed.
+/// [`SYSCALL`](rsemu_core::exec::ExitReason::SYSCALL) exit, and the faults as
+/// [`FAULT`](rsemu_core::exec::ExitReason::FAULT) exits, when armed.
 impl ExitingCore for Cpu {
     fn exit_mask(&self) -> ExitMask {
         ExitMask::from_bits(self.exits.load(Ordering::Relaxed))
@@ -1207,8 +1183,8 @@ impl Initiator for Cpu {
 }
 
 /// The machine layer's half: a processor needs an address space.
-impl crate::machine::Instance for Cpu {
-    fn bind(&self, ctx: &crate::machine::BindCtx<'_>) -> Result<()> {
+impl rsemu_core::machine::Instance for Cpu {
+    fn bind(&self, ctx: &rsemu_core::machine::BindCtx<'_>) -> Result<()> {
         let space = ctx.space().ok_or_else(|| Error::Config {
             at: ctx.path().to_string(),
             message: "an SH-4A core needs an address space to fetch from (`space = mem`)"
@@ -1225,14 +1201,14 @@ impl crate::machine::Instance for Cpu {
 /// # Errors
 ///
 /// If the class name is already bound.
-pub fn bind(bindings: &mut crate::machine::Bindings) -> Result<()> {
+pub fn bind(bindings: &mut rsemu_core::machine::Bindings) -> Result<()> {
     bindings.bind(CLASS.name, |props| Ok(Arc::new(Cpu::from_props(props)?)))
 }
 
 /// What the validator should know about `cpu.sh4a`.
 #[must_use]
-pub fn schema() -> crate::machine::validate::ClassSchema {
-    use crate::machine::validate::{ClassSchema, PortDir, PropSchema};
+pub fn schema() -> rsemu_core::machine::validate::ClassSchema {
+    use rsemu_core::machine::validate::{ClassSchema, PortDir, PropSchema};
     ClassSchema::new(CLASS.name)
         .prop(PropSchema::new("endian", ValueKind::Str).values(&["little", "big"]))
         .prop(PropSchema::new("reset", ValueKind::Uint))

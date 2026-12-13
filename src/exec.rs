@@ -47,9 +47,9 @@
 //! description decides something non-obvious; the exception model is section
 //! 5; the address map and translation are section 7.
 
-use crate::core::exec::{Access as ExitAccess, Exit, ExitMask, ExitReason};
-use crate::core::space::{AccessPurpose, AddressSpace, MemAttrs};
-use crate::core::value::{Endian, Width};
+use rsemu_core::exec::{Access as ExitAccess, Exit, ExitMask, ExitReason};
+use rsemu_core::space::{AccessPurpose, AddressSpace, MemAttrs};
+use rsemu_core::value::{Endian, Width};
 
 use super::isa::{self, Op};
 use super::mmu::{
